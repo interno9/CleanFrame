@@ -2,8 +2,8 @@
 
 ## Home
 
-- Dock and Horizon use Left/Right to browse favourites without wrapping. Dock scrolls when needed. Horizon keeps the icons in place. The name moves with the focus indicator. Long names shift inward near the edges of the picture. Up enters the controls beside the clock, starting with Art Mode or the last selected control. Left/Right moves between Art Mode, All apps, Settings and Inputs. Down or Back returns to the selected app.
-- In List, Up/Down scrolls the apps without wrapping. Right enters the bottom-right controls, aligned with the clock above. Up/Down moves between Art Mode, All apps, Settings and Inputs. Left or Back returns to the selected app. The list fades at both ends as it scrolls.
+- Dock and Horizon use Left/Right to browse favourites. Dock loops, so Right on the last favourite selects the first and Left on the first selects the last. It scrolls when needed. Horizon does not wrap and keeps the icons in place. The name moves with the focus indicator. Long names shift inward near the edges of the picture. The controls beside the clock are closed in a drawer, shown as one “…” button. Up, or clicking the button, opens it, starting with All apps or the last selected control. Left/Right moves between All apps, Settings and Inputs. Down or Back returns to the selected app and closes the drawer. It also opens while Settings previews the Home controls choice.
+- In List, Up/Down scrolls the apps without wrapping. Right enters the bottom-right controls, aligned with the clock above. Up/Down moves between All apps, Settings and Inputs. Left or Back returns to the selected app. The list fades at both ends as it scrolls.
 - OK opens the selected item. Focus alone never launches an app.
 - Icons-only apps and controls reveal their names when focused. App presentation and control presentation are independent.
 - From a favourite, Down opens Inputs in Dock and Horizon. Left opens Inputs in List. Back returns to the same favourite.
@@ -51,7 +51,7 @@ This effect runs inside CleanFrame. It leaves Samsung Art Mode, panel power and 
 
 ## Streaming apps
 
-The nine default apps keep their known native IDs. Other installed consumer apps can also be added to Home. Launching uses the public `tizen.application.launch` API with the app's native ID. Missing apps and denied launches produce a real error. No web player, placeholder success page or account credential is embedded.
+A new installation starts with Stremio, YouTube, TizenTube, Play Suisse, StreamVault and an HDMI 2 input, shown as icons without names. Play Suisse’s native ID has not been read from a TV, so CleanFrame finds it by installed name when it opens; TizenTube is also found by name, and opens TizenBrew when only the manager is installed. The other default apps keep their known native IDs. Other installed consumer apps can also be added to Home. Launching uses the public `tizen.application.launch` API with the app's native ID. Missing apps and denied launches produce a real error. No web player, placeholder success page or account credential is embedded. StreamVault is an Android TV app, so on a Samsung TV its tile only explains that it cannot run.
 
 ## All apps
 
@@ -70,11 +70,7 @@ Open the editor from Settings or All apps. On Home shows the current order on th
 
 Removing the last Home app or adding a tenth app is prevented. A failed storage write keeps the committed choices and order, with a retry message. Saved native app IDs and names survive a restart or a failed catalogue refresh.
 
-## Art Mode and Samsung screens
-
-Art Mode sends an application control to the installed `org.tizen.art-app`, with `mode=fullscreen` and `requester=mobile`. This aims to enter native Art Mode with its current artwork, without toggling power or changing the selected artwork.
-
-This mode comes from [research on Samsung's Art app](https://github.com/TheFab21/ha-samsungtv-smart/blob/master/notes/QN55LS03FAFXZA/ART_MODE_DECOMPILED.md), on another Tizen 9 Frame model. It is an internal Samsung contract, not a documented public Art API. Its visible behaviour on this exact firmware must be confirmed on the TV.
+## Samsung screens
 
 Samsung Home explicitly launches the original `com.samsung.tv.csfs` app, independently of the new Home assignment. The earlier `com.samsung.tv.coba.newhome` component did not open Smart Hub visibly and is no longer the escape target. TV settings still uses `com.samsung.tv.coba.setting`. When Tizen reports a platform version below 6, it opens `org.tizen.menu` instead: on one 2020 Frame (Tizen 5.5) the original target started without becoming visible, while `org.tizen.menu` showed TV settings. An unreadable version keeps the original target. Exact on-device destinations are recorded in docs/tv-status.md; launch callbacks alone are not visual proof. There is no blind power-key fallback.
 
@@ -94,7 +90,7 @@ Selecting a source, opening Samsung’s viewer, seeing the expected HDMI picture
 
 The TV reports only each port's type and number; HDMI-CEC device names and names set in Samsung's Source menu are not available to the app. Device on an input row opens a list of device types for that port: HDMI (default), Apple TV, PlayStation, Xbox, Nintendo Switch, Games console, Cable box, Blu-ray player, Computer, Streaming stick and Soundbar. OK applies and saves the type immediately, with a tick on the current choice; Back returns to Inputs. A storage failure keeps the previous type and offers Try again.
 
-The type sets the input's name and icon in Inputs, the Home editor and Home; the chooser keeps the port number beside a named input. A named pin such as Apple TV · HDMI 2 stays distinct from the app. Icon-only views and Horizon show the port on the icon. Types are saved by port in `devices` (for example `{"1": "playstation"}`), whether or not the input is on Home. Choosing HDMI removes the entry. Unknown types or ports in saved preferences are dropped. Apple TV and PlayStation use their brand marks; Xbox, Nintendo Switch and the other types use original generic outlines.
+The type sets the input's name and icon in Inputs, the Home editor and Home; the chooser keeps the port number beside a named input. A named pin such as Apple TV · HDMI 2 stays distinct from the app. A plain port 2 pin is called HDMI; other plain pins keep their port number. Icon-only List and Horizon show the port on the icon. The icon-only Dock keeps the focused app’s name below but shows no port text on icons. Types are saved by port in `devices` (for example `{"1": "playstation"}`), whether or not the input is on Home. Choosing HDMI removes the entry. Unknown types or ports in saved preferences are dropped. Apple TV and PlayStation use their brand marks; Xbox, Nintendo Switch and the other types use original generic outlines.
 
 ### Inputs on Home
 
@@ -121,7 +117,7 @@ The native Home operation and startup configuration from 19 October remain separ
 
 ## Clock and rendering
 
-All three layouts show the TV's local time in 12-hour format, without AM/PM or seconds. It updates at the minute boundary and on return to the launcher. No date or clock panel is shown.
+All three layouts show the TV's local time in 24-hour format (for example 09:05 or 21:30), without seconds. It updates at the minute boundary and on return to the launcher. No date or clock panel is shown.
 
 Photographic materials and blurred panel backgrounds are generated before packaging and stay aligned with the full-screen image. Photo colour and contrast metadata are also prepared offline. Navigation does not sample image pixels, run an optics engine or apply live backdrop blur. Flat backgrounds use matching light or dark panel colours. Focus feedback uses transforms and opacity; reduced motion removes animated scaling and movement while retaining opacity feedback.
 

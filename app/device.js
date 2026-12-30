@@ -17,6 +17,11 @@
     '3KA0pm7a7V.TubiTV', 'rJeHak5zRg.Spotify', 'icp4AvUPiA.7plus'];
   var CONSUMER_SYSTEM = ['org.tizen.browser', 'com.microsoft.copilot'];
   var EXTRA_BRANDS = {'rJeHak5zRg.Spotify': 'spotify', '5b8c3eb16b.BeamCTVDev': 'hbomax', 'cj37Ni3qXM.HBONow': 'hbomax', '3KA0pm7a7V.TubiTV': 'tubi'};
+  /* Play Suisse's app ID has not been read from a TV yet, so match its installed name. */
+  var NAMED_BRANDS = /^play ?suisse$/i;
+  /* TizenTube is usually a module inside TizenBrew, so the manager stands in when
+     no app of its own name is installed. */
+  var TIZENTUBE = /^tizen ?tube$/i, TIZENBREW = /^tizen ?brew/i;
   var INTERNAL = ['adplatform.ADPlayer', 'WykOS4t4F0.cmsWebApp', '25emanual3.emanual',
     'd0m1lV1nt2.emanual', '2022ePop01.SmartTV',
     'ZODRT12q2l.WebAccountExtension', 'ByJlgt0XeD.CastSettingsApp', 'tv6pbVMQFF.PrivacyChoices'];
@@ -106,14 +111,15 @@
     if (!IDS[brand]) { done({message: 'This app has no launch target.'}); return; }
     launchApp(IDS[brand], done);
   }
-  function art(done) {
-    if (!api()) { unavailable(done); return; }
-    var finish = bounded(done);
-    try {
-      var data = [new tizen.ApplicationControlData('mode', ['fullscreen']), new tizen.ApplicationControlData('requester', ['mobile'])];
-      var control = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null, data);
-      api().launchAppControl(control, 'org.tizen.art-app', function () { finish(null); }, function (err) { finish(failure(err)); });
-    } catch (err) { finish(failure(err)); }
+  /* For a Home app whose ID is only known from the TV's own app list. */
+  function launchNamed(brand, done) {
+    apps(function (err, list) {
+      if (err) { done(err); return; }
+      var found = null;
+      list.some(function (item) { if (item.brand === brand) { found = item; return true; } return false; });
+      if (!found) { done({ message: 'This app is not installed on this TV.', detail: 'Install it from the TV’s Apps screen, then try again.' }); return; }
+      launchApp(found.appId, done);
+    });
   }
   function home(done) { launchApp('com.samsung.tv.csfs', done); }
   /* A 2020 Frame on Tizen 5.5 starts com.samsung.tv.coba.setting without showing it;
@@ -142,12 +148,15 @@
           if (!primary && /(?:service|worker|preview|promotion|plugin|launcher|test|sdk|^ep[ -]|factory|daemon)/i.test(a.name + ' ' + a.id)) return;
           if (/-dummy$/.test(a.id) || a.id === 'com.samsung.tv.cobalt-yt') return;
           seen[a.id] = true;
-          result.push({ appId: a.id, name: a.name, brand: known[a.id] || EXTRA_BRANDS[a.id] || '', icon: a.iconPath || '', rank: primary ? Object.keys(IDS).indexOf(known[a.id]) : (stream ? 20 : 30) });
+          result.push({ appId: a.id, name: a.name, brand: known[a.id] || EXTRA_BRANDS[a.id] || (NAMED_BRANDS.test(a.name) ? 'playsuisse' : ''), icon: a.iconPath || '', rank: primary ? Object.keys(IDS).indexOf(known[a.id]) : (stream ? 20 : 30) });
+        });
+        [TIZENTUBE, TIZENBREW].some(function (name) {
+          return result.some(function (item) { if (!item.brand && name.test(item.name)) { item.brand = 'tizentube'; return true; } return false; });
         });
         result.sort(function (a, b) { return a.rank - b.rank || a.name.toLowerCase().localeCompare(b.name.toLowerCase()); });
         finish(null, result);
       }, function (err) { finish(failure(err)); });
     } catch (err) { finish(failure(err)); }
   }
-  window.FrameDevice = { launch: launch, launchApp: launchApp, art: art, home: home, settings: settings, apps: apps, sources: sources, setSource: setSource, cancelSource: cancelSource };
+  window.FrameDevice = { launch: launch, launchApp: launchApp, launchNamed: launchNamed, home: home, settings: settings, apps: apps, sources: sources, setSource: setSource, cancelSource: cancelSource };
 }());

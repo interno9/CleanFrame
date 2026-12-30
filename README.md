@@ -30,7 +30,7 @@ The public preview includes Manrope, Allo, Geist and Newsreader. Allo comes in S
 ## What you can change
 
 - Choose List or Dock with icons, names or both. Horizon keeps up to nine favourites in a fixed row. The name follows the selected icon, either below it or above the line.
-- Use a photograph, light or dark background, with a simple 12-hour clock.
+- Use a photograph, light or dark background, with a simple 24-hour clock.
 - Settings keeps all 14 adjustments on screen beside a live preview. Up and Down skip greyed-out rows. Left and Right change and save a value. OK opens its options. Press Up from Layout to reach Apps on Home, Samsung and Back to Home.
 - Choose and reorder Home apps; discover installed apps on the TV.
 - Choose from 30 wallpapers, including 25 photographs and five artworks. Use Inset for an even border. On a Photo background, set Hide controls to 20 seconds, one minute or five minutes. Idle brightness previews the dimmed picture and frame. Press a direction or OK once to wake Home.

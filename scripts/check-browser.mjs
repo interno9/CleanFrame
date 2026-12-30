@@ -346,6 +346,22 @@ try {
       }
     }
   });
+  await run('Home controls drawer', async () => {
+    for (const layout of ['dock', 'horizon']) {
+      await closePage(); await page({ seed: baseline({ layout }) });
+      const drawer = async () => { await current.waitForTimeout(200); return current.evaluate(() => ({ handle: getComputedStyle(document.querySelector('.u-drawer')).visibility, controls: [...document.querySelectorAll('#utils .u')].map(e => getComputedStyle(e).opacity) })); };
+      let now = await drawer();
+      check('Controls start closed in ' + layout, now.handle === 'visible' && now.controls.every(o => o === '0'), now);
+      await nav('up'); now = await drawer();
+      check('Up opens the drawer in ' + layout, now.handle === 'hidden' && now.controls.every(o => Number(o) > 0) && (await state()).focusAction === 'util.apps', now);
+      await nav('down'); now = await drawer();
+      check('Down closes the drawer in ' + layout, now.handle === 'visible' && now.controls.every(o => o === '0'), now);
+      await current.locator('.u-drawer').click(); now = await drawer();
+      check('Clicking the … button only opens the drawer in ' + layout, now.handle === 'hidden' && (await state()).focusAction.startsWith('util.') && (await call('where')).view === 'home', now);
+    }
+    await closePage(); await page({ seed: baseline({ layout: 'list' }) });
+    check('List keeps its controls visible', await current.evaluate(() => !document.querySelector('.u-drawer') && [...document.querySelectorAll('#utils .u')].every(e => Number(getComputedStyle(e).opacity) > 0)));
+  });
   await run('Utility control geometry', async () => {
     await page();
     for (const width of [1920, 1280]) {
@@ -354,7 +370,7 @@ try {
         await look({ bg: 'photo', layout, controls, focus: 'glass', font: 'manrope' }); await scene('home');
         if ((await call('where')).zone === 'util') await nav('back');
         await nav(layout === 'dock' ? 'up' : 'right');
-        await nav(...Array(3).fill(layout === 'dock' ? 'left' : 'up'));
+        await nav(...Array(2).fill(layout === 'dock' ? 'left' : 'up'));
         await current.waitForTimeout(180);
         const spacing = await current.evaluate(({ layout, controls }) => {
           const scale = document.getElementById('stage').getBoundingClientRect().width / 1920;
@@ -367,9 +383,9 @@ try {
           });
         }, { layout, controls });
         check(layout + '/' + controls + ' uses spacing between visible children at ' + width,
-          spacing.length === 4 && spacing.every(s => s.children === (controls === 'both' ? 2 : 1) && Math.abs(s.extraWidth - s.gap) < .5), spacing);
+          spacing.length === 3 && spacing.every(s => s.children === (controls === 'both' ? 2 : 1) && Math.abs(s.extraWidth - s.gap) < .5), spacing);
         const focused = [];
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 3; i++) {
           if (i) await nav(layout === 'dock' ? 'right' : 'down');
           focused.push(await current.evaluate(() => {
             const button = document.querySelector('#utils .u.is-focus'), lens = document.querySelector('.ut-lens.is-current');
@@ -475,6 +491,14 @@ try {
     await closePage(); await page({ seed: baseline({ dock: ['netflix'], layout: 'horizon' }) });
     await nav('left', 'right');
     check('Single favourite is centred and cannot wrap', same(await positions(), [796]) && (await state()).focusAction === 'home.app.netflix');
+    for (const layout of ['dock', 'horizon']) {
+      await closePage(); await page({ seed: baseline({ dock: ['netflix', 'youtube', 'stremio'], layout }) });
+      const loops = layout === 'dock';
+      await nav('left');
+      check('Left on the first favourite in ' + layout, (await state()).focusAction === 'home.app.' + (loops ? 'stremio' : 'netflix'));
+      await nav(...(loops ? ['right'] : ['right', 'right', 'right']));
+      check('Right on the last favourite in ' + layout, (await state()).focusAction === 'home.app.' + (loops ? 'netflix' : 'stremio'));
+    }
   });
   await run('Horizon labels track the focus marker', async () => {
     const long = 'A very long installed app name '.repeat(4).trim();
@@ -674,14 +698,11 @@ try {
     await scene('home'); await act('home.app.netflix'); await current.waitForFunction(() => __tv.calls.length === 2);
     check('Primary app keeps verified target', (await current.evaluate(() => __tv.calls.at(-1))).id === IDS[1]);
     await current.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await act('util.art'); await current.waitForFunction(() => __tv.calls.length === 3);
-    const art = await current.evaluate(() => __tv.calls.at(-1));
-    check('Art Mode uses app-control with fullscreen request', art.method === 'launchAppControl' && art.id === 'org.tizen.art-app' && art.control.data.some(d => d.key === 'mode' && d.value[0] === 'fullscreen'), art);
     await current.evaluate(() => window.dispatchEvent(new Event('focus'))); await group('samsung'); await act('samsung.home');
-    await current.waitForFunction(() => __tv.calls.length === 4);
+    await current.waitForFunction(() => __tv.calls.length === 3);
     check('Samsung escape keeps CSFS target', (await current.evaluate(() => __tv.calls.at(-1))).id === 'com.samsung.tv.csfs');
     await current.evaluate(() => window.dispatchEvent(new Event('focus'))); await group('samsung'); await act('samsung.settings');
-    await current.waitForFunction(() => __tv.calls.length === 5);
+    await current.waitForFunction(() => __tv.calls.length === 4);
     check('TV settings keeps installed target', (await current.evaluate(() => __tv.calls.at(-1))).id === 'com.samsung.tv.coba.setting');
     await current.evaluate(() => { window.dispatchEvent(new Event('focus')); __tv.launchFailure = true; });
     await scene('home'); await act('home.app.netflix'); await current.waitForFunction(() => ShoreQA.where().view === 'message');
@@ -1380,7 +1401,8 @@ try {
     const focus = (await state()).focusAction; await current.keyboard.press('ArrowDown');
     check('Warm return restores remote focus', (await state()).focusAction !== focus && (await call('where')).focusCount === 1);
     const clock = await current.locator('#caption .clock').textContent();
-    check('Live 12-hour clock has no AM/PM', /^\s*\d{1,2}:\d{2}\s*$/.test(clock), clock);
+    const hour = await current.evaluate(() => new Date().getHours());
+    check('Live clock uses 24-hour format', /^\s*\d{2}:\d{2}\s*$/.test(clock) && Number(clock.split(':')[0]) === hour, clock);
   });
   await run('Open rotation and browser fallback', async () => {
     await page({ seed: baseline({ mode: 'open' }) }); check('Open mode advances at cold start', (await state()).wallpaper === walls[1].id);

@@ -18,6 +18,24 @@
     "note": "Shape unchanged; white fill for launcher."
   },
   {
+    "icon": "playsuisse",
+    "source": "https://commons.wikimedia.org/wiki/File:PlaySuisse.svg",
+    "licence": "Listed on Wikimedia Commons as CC BY-SA 4.0 (author SRG SSR); Play Suisse is a trademark of SRG SSR",
+    "note": "Chevron and cross symbol only, lettering removed; white fill and square viewBox for launcher."
+  },
+  {
+    "icon": "streamvault",
+    "source": "Original drawing for this launcher",
+    "licence": "Original work; StreamVault is the name of an independent Android TV project",
+    "note": "Generic ring and play glyph, not the project's logo."
+  },
+  {
+    "icon": "tizentube",
+    "source": "Original drawing for this launcher",
+    "licence": "Original work; TizenTube is the name of an independent TizenBrew module",
+    "note": "Generic screen and play glyph, not the project's logo."
+  },
+  {
     "icon": "playstation",
     "source": "https://raw.githubusercontent.com/simple-icons/simple-icons/cd796c98565fc466923fc1128b962e133fa3c612/icons/playstation.svg",
     "licence": "CC0-1.0",

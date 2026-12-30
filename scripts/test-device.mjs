@@ -76,12 +76,38 @@ test('regional streaming apps stay distinct and system helpers stay hidden', () 
     { id: 'cj37Ni3qXM.HBONow', name: 'HBO Max', show: false },
     { id: '2022ePop01.SmartTV', name: 'Smart TV', show: true },
     { id: 'd0m1lV1nt2.emanual', name: 'User Guide', show: true },
-    { id: 'Hidden1234.Consumer', name: 'Hidden app', show: false }
+    { id: 'Hidden1234.Consumer', name: 'Hidden app', show: false },
+    { id: 'Synthetic1.PlaySuisse', name: 'Play Suisse', show: true }
   ]);
-  assert.equal(apps.length, 3);
+  assert.equal(apps.length, 4);
+  assert.equal(apps.find(a => a.name === 'Play Suisse').brand, 'playsuisse');
   assert.equal(apps.find(a => a.name === 'YouTube').brand, 'youtube');
   assert.equal(apps.find(a => a.name === 'YouTube TV').brand, '');
   assert.equal(apps.find(a => a.name === 'HBO Max').brand, 'hbomax');
+});
+
+test('an app without a known ID is found by name before launching', () => {
+  const h = harness(), results = [];
+  h.device.launchNamed('playsuisse', error => results.push(error));
+  h.requests[0].ok([{ id: 'Synthetic1.PlaySuisse', name: 'Play Suisse', show: true }]);
+  assert.equal(h.launches.length, 1);
+  h.launches[0].ok();
+  assert.equal(results[0], null);
+  h.device.launchNamed('playsuisse', error => results.push(error));
+  h.requests[1].ok([]);
+  assert.equal(h.launches.length, 1);
+  assert.match(results[1].message, /not installed/);
+});
+
+test('TizenTube prefers its own app and otherwise opens TizenBrew', () => {
+  const h = harness(), brew = { id: 'Synthetic1.TizenBrew', name: 'TizenBrew', show: true };
+  const own = { id: 'Synthetic2.TizenTube', name: 'TizenTube', show: true };
+  h.device.launchNamed('tizentube', () => {});
+  h.requests[0].ok([brew, own]);
+  assert.equal(h.launches[0].id, own.id);
+  h.device.launchNamed('tizentube', () => {});
+  h.requests[1].ok([brew]);
+  assert.equal(h.launches[1].id, brew.id);
 });
 
 test('launch keeps its eight-second deadline independently of discovery', () => {
